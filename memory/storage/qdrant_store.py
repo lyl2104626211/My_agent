@@ -31,18 +31,36 @@ class QdrantStore:
         port = config.qdrant_port or 6333
         api_key = config.qdrant_api_key or None
 
-        # 先尝试服务器模式，连不上则回退到本地文件模式（零依赖，开箱即用）
+        # 先尝试服务器模式，创建客户端 + 真实查询验证连通性
+        # 任何失败都回退到本地文件模式
         try:
-            self._client = AsyncQdrantClient(
+            client = AsyncQdrantClient(
                 host=host, port=port, api_key=api_key, https=config.qdrant_use_tls,
             )
+            # 延迟验证：不在这里调用 await，改用 _probe 异步方法
+            self._client = client
+            self._client_ready = True
             self._mode = "server"
             print(f"[QdrantStore] 服务器模式: {host}:{port}")
         except Exception:
-            local_path = os.path.join(os.getcwd(), "data", "qdrant_data")
-            self._client = AsyncQdrantClient(path=local_path)
-            self._mode = "local"
-            print(f"[QdrantStore] 本地模式: {local_path}")
+            self._fallback_local(config)
+            self._client_ready = True
+
+    def _fallback_local(self, config: MemoryConfig) -> None:
+        local_path = os.path.join(os.getcwd(), "data", "qdrant_data")
+        self._client = AsyncQdrantClient(path=local_path)
+        self._mode = "local"
+        print(f"[QdrantStore] 本地模式: {local_path}")
+
+    async def _check_connection(self) -> None:
+        """检测服务器是否真正可用，不可用则降级到本地模式。"""
+        if self._mode == "local":
+            return
+        try:
+            await self._client.get_collections()
+        except Exception:
+            print(f"  [Qdrant] 服务器不可用，降级到本地模式...")
+            self._fallback_local(self.config)
 
     # ============================================================
     # 集合管理
@@ -50,6 +68,7 @@ class QdrantStore:
 
     async def create_collection(self, collection: str, vector_size: Optional[int] = None) -> None:
         """创建集合，已存在则跳过。"""
+        await self._check_connection()
         vector_size = vector_size or self.config.embedding_dim
         # 检查集合是否已存在，避免重复创建报错
         resp = await self._client.get_collections()
@@ -83,6 +102,7 @@ class QdrantStore:
             collection: 集合名称
             points: [{"id": str, "vector": list[float], "payload": dict}, ...]
         """
+        await self._check_connection()
         await self.create_collection(collection)
 
         # 将原始 dict 转为 Qdrant PointStruct 对象
@@ -112,6 +132,7 @@ class QdrantStore:
         Returns:
             [{"id": str, "score": float, "payload": dict}, ...]
         """
+        await self._check_connection()
         # 构建 payload 过滤（可选）
         # string → MatchValue（精确匹配），float/int → Range(gte)（大于等于）
         search_filter = None

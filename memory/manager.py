@@ -65,18 +65,18 @@ class MemoryManager:
         item = MemoryItem(content=content, memory_type=memory_type, metadata=kwargs)
         return store.add(item)
 
-    def search(self, query: str, memory_type: str = "semantic", top_k: int = 5, **kwargs) -> List[MemoryItem]:
+    def retrieve(self, query: str, memory_type: str = "semantic", top_k: int = 5, **kwargs) -> List[MemoryItem]:
         store = self._get_store(memory_type)
-        return store.search(query, top_k=top_k, **kwargs)
+        return store.retrieve(query, top_k=top_k, **kwargs)
 
     async def async_add(self, content: str, memory_type: str = "working", **kwargs) -> str:
         store = self._get_store(memory_type)
         item = MemoryItem(content=content, memory_type=memory_type, metadata=kwargs)
         return await store.async_add(item)
 
-    async def async_search(self, query: str, memory_type: str = "semantic", top_k: int = 5, **kwargs) -> List[MemoryItem]:
+    async def async_retrieve(self, query: str, memory_type: str = "semantic", top_k: int = 5, **kwargs) -> List[MemoryItem]:
         store = self._get_store(memory_type)
-        return await store.async_search(query, top_k=top_k, **kwargs)
+        return await store.async_retrieve(query, top_k=top_k, **kwargs)
 
     # ---- 数据库初始化 ----
 

@@ -46,12 +46,12 @@ class BaseMemory:
         """异步添加（默认走同步版本，IO 密集子类应覆盖此方法）。"""
         return self.add(item)
 
-    def search(self, query: str, top_k: int = 5, **kwargs) -> list[MemoryItem]:
+    def retrieve(self, query: str, top_k: int = 5, **kwargs) -> list[MemoryItem]:
         raise NotImplementedError
 
-    async def async_search(self, query: str, top_k: int = 5, **kwargs) -> list[MemoryItem]:
+    async def async_retrieve(self, query: str, top_k: int = 5, **kwargs) -> list[MemoryItem]:
         """异步检索（默认走同步版本）。"""
-        return self.search(query, top_k=top_k, **kwargs)
+        return self.retrieve(query, top_k=top_k, **kwargs)
 
     def delete(self, item_id: str) -> None:
         raise NotImplementedError

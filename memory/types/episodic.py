@@ -156,11 +156,8 @@ class EpisodicMemory(BaseMemory):
     # 异步公开接口
     # ============================================================
 
-    async def async_search(self, query: str, top_k: int = 5, **kwargs) -> List[MemoryItem]:
-        """BaseMemory 异步检索接口 → 转调 retrieve。
-
-        这是 Manager 统一调度的入口，和 WorkingMemory.async_search 签名一致。
-        """
+    async def async_retrieve(self, query: str, top_k: int = 5, **kwargs) -> List[MemoryItem]:
+        """BaseMemory 异步检索接口 → 转调 retrieve。"""
         return await self.retrieve(query, limit=top_k, **kwargs)
 
     async def add(self, memory_item: MemoryItem) -> str:
